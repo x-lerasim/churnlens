@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS raw.invoices{suffix} (
     amount_rub       UInt32,
     due_date         Date,
     paid_date        Nullable(Date),
-    failed_attempts  UInt8
+    failed_attempts  Nullable(UInt8)
 ) ENGINE = MergeTree ORDER BY (client_id, period_start);
 
 CREATE TABLE IF NOT EXISTS raw.support_tickets{suffix} (

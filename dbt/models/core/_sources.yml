@@ -1,0 +1,12 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: clients
+      - name: churn_events
+      - name: activity_daily
+      - name: invoices
+      - name: support_tickets
+      - name: product_monthly

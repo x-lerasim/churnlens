@@ -11,8 +11,8 @@ clean-targets: [target, dbt_packages]
 
 models:
   churnlens:
-    staging:
-      +schema: stg
+    core:
+      +schema: core
       +materialized: view
     marts:
       +schema: marts

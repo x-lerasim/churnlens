@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: fct_client_month
+    description: Месячные показатели клиента за наблюдаемую часть месяца.
+    data_tests:
+      - unique_grain:
+          columns: [client_id, month_start]
+    columns:
+      - name: client_id
+        data_tests: [not_null]
+      - name: month_start
+        data_tests: [not_null]
+  - name: ml_client_snapshot
+    description: Признаки на начало месяца и метка ухода за два месяца. Метка неизвестна до окончания окна.
+    data_tests:
+      - unique_grain:
+          columns: [client_id, snapshot_date]
+    columns:
+      - name: client_id
+        data_tests: [not_null]
+      - name: snapshot_date
+        data_tests: [not_null]

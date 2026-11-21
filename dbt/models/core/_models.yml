@@ -1,0 +1,70 @@
+version: 2
+
+models:
+  - name: core_clients
+    columns:
+      - name: client_id
+        data_tests:
+          - not_null
+          - unique
+  - name: core_churn_events
+    columns:
+      - name: client_id
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              to: ref('core_clients')
+              field: client_id
+  - name: core_activity_daily
+    data_tests:
+      - unique_grain:
+          columns: [client_id, event_date]
+    columns:
+      - name: client_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('core_clients')
+              field: client_id
+      - name: event_date
+        data_tests:
+          - not_null
+  - name: core_invoices
+    columns:
+      - name: invoice_id
+        data_tests:
+          - not_null
+          - unique
+      - name: client_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('core_clients')
+              field: client_id
+  - name: core_support_tickets
+    columns:
+      - name: ticket_id
+        data_tests:
+          - not_null
+          - unique
+      - name: client_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('core_clients')
+              field: client_id
+  - name: core_product_monthly
+    data_tests:
+      - unique_grain:
+          columns: [client_id, month_start]
+    columns:
+      - name: client_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('core_clients')
+              field: client_id
+      - name: month_start
+        data_tests:
+          - not_null

@@ -1,34 +1,15 @@
 """generate (контейнер генератора) → load_raw (ClickHouse raw) → validate → dbt_build (контейнер dbt)."""
 import json
 import os
-from pathlib import Path
 
 import pendulum
 from airflow.providers.docker.operators.docker import DockerOperator
 from airflow.sdk import Param, dag, task
 from docker.types import Mount
 
-TABLES = ["clients", "churn_events", "activity_daily", "invoices", "support_tickets", "product_monthly"]
-SQL = Path(__file__).parent / "sql" / "raw_tables.sql"
-META = Path("/opt/airflow/data/raw/_meta.json")
+from churnlens_common import DOCKER, META, TABLES, ch, dbt_build, ddl
+
 HOST = os.environ["HOST_PROJECT_DIR"]          # пути для монтирования — на хосте
-DOCKER = dict(docker_url="unix://var/run/docker.sock", auto_remove="success",
-              mount_tmp_dir=False, force_pull=False)
-
-
-def ch():
-    import clickhouse_connect
-    return clickhouse_connect.get_client(
-        host=os.environ["CLICKHOUSE_HOST"], port=int(os.environ["CLICKHOUSE_PORT"]),
-        username=os.environ["CLICKHOUSE_USER"], password=os.environ["CLICKHOUSE_PASSWORD"],
-        send_receive_timeout=600)
-
-
-def ddl(client, suffix):
-    for stmt in SQL.read_text().replace("{suffix}", suffix).split(";"):
-        body = "\n".join(l for l in stmt.splitlines() if not l.strip().startswith("--")).strip()
-        if body:
-            client.command(body)
 
 
 @dag(
@@ -36,6 +17,7 @@ def ddl(client, suffix):
     schedule=None,
     start_date=pendulum.datetime(2026, 11, 1, tz="Europe/Moscow"),
     catchup=False,
+    max_active_runs=1,
     tags=["churnlens"],
     params={"n_clients": Param(5000, type="integer", minimum=100),
             "seed": Param(42, type="integer")},
@@ -71,20 +53,9 @@ def churnlens_generate_data():
         if bad:
             raise ValueError(f"raw ≠ генератор: {bad}")
 
-    dbt_build = DockerOperator(
-        task_id="dbt_build",
-        image="churnlens/dbt:1.0",
-        command=["build"],
-        network_mode="churnlens",
-        environment={k: os.environ[k] for k in
-                     ("CLICKHOUSE_HOST", "CLICKHOUSE_PORT", "CLICKHOUSE_USER", "CLICKHOUSE_PASSWORD")},
-        mounts=[Mount(source=f"{HOST}/dbt", target="/dbt", type="bind")],
-        **DOCKER,
-    )
-
     loaded = load_raw()
     generate >> loaded
-    validate(loaded) >> dbt_build
+    validate(loaded) >> dbt_build(["build"])
 
 
 churnlens_generate_data()

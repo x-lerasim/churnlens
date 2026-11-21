@@ -1,10 +1,7 @@
-# ChurnLens: ClickHouse + Airflow + генератор (python) + dbt
-# cp .env.example .env  →  docker compose --profile tools build  →  docker compose up -d --build
-
 x-airflow-common: &airflow-common
   image: churnlens/airflow:3.1.8
   user: "${AIRFLOW_UID}:0"
-  group_add: ["${DOCKER_GID}"]                 # доступ к docker.sock для DockerOperator
+  group_add: ["${DOCKER_GID}"]                
   env_file: .env
   environment: &airflow-env
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
@@ -106,7 +103,7 @@ services:
       airflow-init: { condition: service_completed_successfully }
     restart: unless-stopped
 
-  # --- образы задач: собираются, но не запускаются при up (их запускает DAG) ---
+
   generator:
     build: ./generator
     image: churnlens/generator:1.0
@@ -128,10 +125,22 @@ services:
       - ./dbt:/dbt
     networks: [churnlens]
 
+  ml:
+    build: ./ml
+    image: churnlens/ml:1.0
+    profiles: [tools]
+    env_file: .env
+    environment:
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: 8123
+    volumes:
+      - ./ml:/ml
+    networks: [churnlens]
+
 volumes:
   ch_data:
   pg_data:
 
 networks:
   churnlens:
-    name: churnlens          # фиксированное имя: в него DAG подключает контейнер dbt
+    name: churnlens         
