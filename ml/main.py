@@ -22,6 +22,26 @@ train = labeled.loc[labeled["snapshot_date"] <= "2026-05-01"]
 val = labeled.loc[labeled["snapshot_date"] == "2026-07-01"]
 test = labeled.loc[labeled["snapshot_date"] == "2026-09-01"]
 
-for name, sample in [("train", train), ("val", val), ("test", test)]:
-    churned = sample.loc[sample["target"] == 1, "client_id"].nunique()
-    print(f"{name}: {len(sample)} строк, {churned} уникальных ушедших")
+
+feature_columns = labeled.columns.drop(["client_id", "snapshot_date", "target"])
+categorical_features = ["hotel_type", "region", "tariff"]
+
+x_train = train.loc[:, feature_columns].copy()
+y_train = train["target"].astype(int)
+
+x_val = val.loc[:, feature_columns].copy()
+y_val = val["target"].astype(int)
+
+for features in (x_train, x_val):
+    for column in categorical_features:
+        features[column] = features[column].astype("string").fillna("unknown")
+
+
+model = catboost.CatBoostClassifier(
+    iterations = 200,
+    cat_features = categorical_features,
+    random_seed = 42,
+)
+
+model.fit(x_train, y_train, eval_set=(x_val, y_val))
+
